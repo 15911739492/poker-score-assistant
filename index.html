@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#173d32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="扑克记分">
+<link rel="manifest" href="manifest.webmanifest">
+<title>扑克记分助手</title>
+<style>
+:root{--green:#176b4c;--deep:#173d32;--bg:#f3f6f4;--ink:#17221d;--muted:#7b8982;--line:#e8eeea;--red:#c94b43;--gold:#b98522}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,#173d32,#28775a);color:white;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;border-radius:0 0 24px 24px}
+header .top{display:flex;align-items:center;justify-content:space-between}header h1{font-size:21px;margin:0;font-weight:750}header p{margin:7px 0 0;color:#cce0d5;font-size:12px}
+main{max-width:650px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:17px;padding:16px;margin:0 0 13px;box-shadow:0 4px 16px #183c2b08}
+h2{font-size:16px;margin:0 0 13px}.muted{color:var(--muted);font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.stack{display:grid;gap:10px}
+button{border:0;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:650;cursor:pointer;background:#e8f2ec;color:var(--green)}
+button.primary{background:var(--green);color:white}button.dark{background:#173d32;color:white}button.ghost{background:transparent;color:var(--green);padding:8px}button.danger{background:#fff0ee;color:var(--red)}button:disabled{opacity:.4}
+input{width:100%;border:1px solid var(--line);background:#f7f9f8;border-radius:11px;padding:12px;font-size:16px;color:var(--ink);outline:none}
+input:focus{border-color:#80b59a}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.player-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 72px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.player-row:last-child{border-bottom:0}.player-row input{padding:10px;text-align:center}
+.score{font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:7px;overflow:auto;margin:0 0 14px}.tab{white-space:nowrap;padding:9px 13px;border-radius:30px;background:#e8eeea;color:#53645b;font-size:12px}.tab.active{background:var(--deep);color:#fff}
+.big{font-size:28px;font-weight:800;letter-spacing:-1px}.positive{color:#16804e}.negative{color:var(--red)}
+.pill{font-size:11px;padding:5px 8px;border-radius:30px;background:#edf5ef;color:#27734d}
+.list-item{padding:12px 0;border-bottom:1px solid var(--line)}.list-item:last-child{border:0}
+.rank{width:27px;height:27px;border-radius:50%;background:#edf2ef;display:grid;place-items:center;font-weight:750;font-size:12px;margin-right:9px}
+.rank.first{background:#fff3d7;color:var(--gold)}
+.amount{font-weight:800;font-variant-numeric:tabular-nums}
+.small-actions{display:flex;gap:6px}.small-actions button{padding:7px 9px;font-size:11px}
+.notice{background:#f5f8f6;color:#6d7b73;padding:11px;border-radius:11px;font-size:12px;line-height:1.6}
+.empty{text-align:center;color:#9aa59f;padding:25px 10px;font-size:13px}
+.hidden{display:none!important}
+footer{text-align:center;color:#9aa59f;font-size:11px;padding:12px}
+.modal-back{position:fixed;inset:0;background:#10251dcc;display:flex;align-items:flex-end;z-index:10;padding:12px}
+.modal{background:#fff;border-radius:20px 20px 14px 14px;padding:20px;width:100%;max-width:650px;margin:auto;max-height:88vh;overflow:auto}
+.modal h2{font-size:18px}.modal-actions{display:flex;gap:9px;margin-top:16px}.modal-actions button{flex:1}
+.toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1d2c25;color:#fff;padding:10px 15px;border-radius:30px;font-size:12px;z-index:30;box-shadow:0 4px 16px #0002}
+@media(min-width:600px){main{padding:22px}.player-row{grid-template-columns:minmax(0,1fr) 120px 90px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><h1>♣ 扑克记分助手</h1><span class="pill" style="background:#ffffff20;color:white">个人记分版</span></div>
+ <p>一人操作 · 大家一起看 · 自动排名与结算</p>
+</header>
+<main>
+ <nav class="tabs">
+  <button class="tab active" data-tab="current">当前牌局</button>
+  <button class="tab" data-tab="history">历史牌局</button>
+  <button class="tab" data-tab="stats">玩家统计</button>
+  <button class="tab" data-tab="settings">数据备份</button>
+ </nav>
+ <section id="view-current">
+  <div id="no-game" class="card stack">
+   <h2>开始一场新牌局</h2>
+   <div><label>牌局名称</label><input id="game-name" placeholder="例如：今晚扑克局" value="今晚扑克局"></div>
+   <div class="notice">结算规则：第一名 +15元；第二名 0元；倒数第二名 -5元；最后一名 -10元。至少4人才能结算。相同点数并列时，平分所占名次金额。</div>
+   <button class="primary" id="create-game">＋ 创建牌局</button>
+  </div>
+  <div id="active-game" class="hidden">
+   <div class="card">
+    <div class="row"><div><h2 id="current-name" style="margin-bottom:4px"></h2><div class="muted" id="game-meta"></div></div><button class="ghost" id="rename-game">改名称</button></div>
+    <div class="row" style="margin-top:13px">
+     <button id="add-player">＋ 添加玩家</button><button id="finish-game" class="primary">结束并结算</button>
+    </div>
+   </div>
+   <div class="card">
+    <div class="row"><h2 style="margin:0">实时积分榜</h2><span class="muted">按总点数排序</span></div>
+    <div id="live-ranking"></div>
+   </div>
+   <div class="card">
+    <h2 id="round-title">录入本轮点数</h2>
+    <div class="muted" style="margin:-6px 0 10px">填写每位玩家本轮点数变化，可输入负数；不变填0。</div>
+    <div id="round-inputs"></div>
+    <button class="primary" id="save-round" style="width:100%;margin-top:13px">保存本轮记分</button>
+   </div>
+   <div class="card">
+    <div class="row"><h2 style="margin:0">本场记分记录</h2><span class="muted" id="round-count"></span></div>
+    <div id="round-list"></div>
+   </div>
+  </div>
+  <div id="settlement" class="hidden"></div>
+ </section>
+ <section id="view-history" class="hidden"><div class="card"><h2>历史牌局</h2><div id="history-list"></div></div></section>
+ <section id="view-stats" class="hidden"><div class="card"><h2>玩家累计输赢</h2><div class="muted" style="margin-bottom:10px">按已结束牌局的结算金额累计。</div><div id="stats-list"></div></div></section>
+ <section id="view-settings" class="hidden">
+  <div class="card stack"><h2>数据备份与恢复</h2><div class="notice">数据只保存在这台 iPhone 当前浏览器中。建议定期导出备份；清除 Safari 网站数据可能会删除记录。</div>
+   <button class="primary" id="export-data">导出完整备份（JSON）</button>
+   <button id="export-csv">导出历史结算（CSV）</button>
+   <label style="margin-top:8px">从备份恢复</label><input id="import-file" type="file" accept=".json,application/json">
+   <button class="danger" id="clear-data">清空本机全部数据</button>
+  </div>
+  <div class="card"><h2>结算规则</h2><div class="notice">第一名 +15元；第二名 0元；倒数第二名 -5元；最后一名 -10元；其他名次 0元。人数少于4人不可结算。并列组平分其占据名次的金额，按分（0.01元）精确平衡。</div></div>
+ </section>
+</main>
+<footer>扑克记分助手 · 本地单机版 · 不涉及真实支付</footer>
+<div id="modal-root"></div><div id="toast-root"></div>
+<script>
+const KEY='poker_score_iphone_v1';
+let state=load(), editingRound=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{games:[],activeId:null,players:[]}}catch(e){return {games:[],activeId:null,players:[]}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(state));}
+function id(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(c){return (c<0?'-':'')+'¥'+(Math.abs(c)/100).toFixed(2)}
+function current(){return state.games.find(g=>g.id===state.activeId)||null}
+function toast(t){const el=document.getElementById('toast-root');el.innerHTML='<div class="toast">'+esc(t)+'</div>';setTimeout(()=>el.innerHTML='',2200)}
+function modal(title,body,okText,fn){const root=document.getElementById('modal-root');root.innerHTML=`<div class="modal-back"><div class="modal"><h2>${title}</h2>${body}<div class="modal-actions"><button id="modal-cancel">取消</button><button class="primary" id="modal-ok">${okText||'确定'}</button></div></div></div>`;root.querySelector('#modal-cancel').onclick=()=>root.innerHTML='';root.querySelector('#modal-ok').onclick=()=>{const result=fn(root.querySelector('.modal'));if(result!==false)root.innerHTML=''}}
+function calc(players){
+ const sorted=[...players].sort((a,b)=>b.score-a.score||a.order-b.order),n=sorted.length,slots=Array(n).fill(0);
+ if(n>=4){slots[0]=1500;slots[n-2]=-500;slots[n-1]=-1000}
+ const amounts={};let i=0;
+ while(i<n){let j=i+1;while(j<n&&sorted[j].score===sorted[i].score)j++;
+  let total=0;for(let k=i;k<j;k++)total+=slots[k];
+  const base=Math.trunc(total/(j-i));let rem=total-base*(j-i);
+  for(let k=i;k<j;k++){amounts[sorted[k].id]=base+(rem>0?1:rem<0?-1:0);if(rem>0)rem--;else if(rem<0)rem++}
+  i=j
+ }
+ const ranked=sorted.map((p,idx)=>({...p,rank:idx+1,amount:amounts[p.id]||0}));
+ const debt=ranked.filter(p=>p.amount<0).map(p=>({name:p.name,left:-p.amount}));
+ const credit=ranked.filter(p=>p.amount>0).map(p=>({name:p.name,left:p.amount}));
+ const transfers=[];let d=0,c=0;
+ while(d<debt.length&&c<credit.length){const v=Math.min(debt[d].left,credit[c].left);transfers.push({from:debt[d].name,to:credit[c].name,amount:v});debt[d].left-=v;credit[c].left-=v;if(!debt[d].left)d++;if(!credit[c].left)c++}
+ return {ranked,transfers}
+}
+function render(){
+ const g=current();
+ document.getElementById('no-game').classList.toggle('hidden',!!g);
+ document.getElementById('active-game').classList.toggle('hidden',!g||g.ended);
+ document.getElementById('settlement').classList.toggle('hidden',!g||!g.ended);
+ if(!g){renderHistory();renderStats();return}
+ if(g.ended){renderSettlement(g);return}
+ document.getElementById('current-name').textContent=g.name;
+ document.getElementById('game-meta').textContent=`${g.players.length}位玩家 · ${g.rounds.length}轮 · 进行中`;
+ const sorted=[...g.players].sort((a,b)=>b.score-a.score||a.order-b.order);
+ document.getElementById('live-ranking').innerHTML=sorted.length?sorted.map((p,i)=>`<div class="list-item row"><div class="row" style="justify-content:flex-start"><span class="rank ${i===0?'first':''}">${i+1}</span><b>${esc(p.name)}</b></div><div class="score">${p.score>0?'+':''}${p.score}点</div></div>`).join(''):'<div class="empty">先添加玩家</div>';
+ document.getElementById('round-inputs').innerHTML=g.players.map(p=>`<div class="player-row"><b>${esc(p.name)}</b><input inputmode="decimal" type="number" step="1" data-player="${p.id}" placeholder="0" value="${editingRound?(editingRound.values.find(v=>v.playerId===p.id)?.delta??0):''}"><span class="score">${p.score}点</span></div>`).join('');
+ document.getElementById('round-title').textContent=editingRound?'修改本轮点数':'录入本轮点数';
+ document.getElementById('save-round').textContent=editingRound?'保存修改':'保存本轮记分';
+ document.getElementById('round-count').textContent=`${g.rounds.length}轮`;
+ document.getElementById('round-list').innerHTML=g.rounds.length?g.rounds.map((r,i)=>`<div class="list-item row"><div><b>第${i+1}轮</b><div class="muted">${new Date(r.time).toLocaleString()}</div></div><div class="small-actions"><button data-edit="${r.id}">修改</button><button class="danger" data-delete="${r.id}">删除</button></div></div>`).join(''):'<div class="empty">还没有记分记录</div>';
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editingRound=g.rounds.find(r=>r.id===b.dataset.edit);render()});
+ document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(confirm('确定删除这一轮？总分会自动重新计算。')){g.rounds=g.rounds.filter(r=>r.id!==b.dataset.delete);recalc(g);editingRound=null;persist();render();toast('已删除并重新计算')}});
+}
+function recalc(g){g.players.forEach(p=>p.score=g.rounds.reduce((s,r)=>s+(Number(r.values.find(v=>v.playerId===p.id)?.delta)||0),0))}
+function renderSettlement(g){
+ const {ranked,transfers}=g.result;
+ document.getElementById('settlement').innerHTML=`<div class="card"><div class="row"><h2>本场结算</h2><span class="pill">已结束</span></div><div class="muted">${esc(g.name)} · ${new Date(g.endedAt).toLocaleString()}</div><div style="margin-top:12px">${ranked.map(p=>`<div class="list-item row"><div class="row" style="justify-content:flex-start"><span class="rank ${p.rank===1?'first':''}">${p.rank}</span><div><b>${esc(p.name)}</b><div class="muted">${p.score}点</div></div></div><span class="amount ${p.amount>0?'positive':p.amount<0?'negative':''}">${p.amount>0?'+':''}${money(p.amount)}</span></div>`).join('')}</div></div>
+ <div class="card"><h2>转账建议</h2>${transfers.length?transfers.map(t=>`<div class="list-item row"><span>${esc(t.from)} <span class="muted">支付</span></span><b class="negative">${money(t.amount)}</b><span class="muted">给</span><b>${esc(t.to)}</b></div>`).join(''):'<div class="empty">本场无需转账</div>'}<button class="primary" id="copy-settlement" style="width:100%;margin-top:12px">复制结算清单</button><button id="new-game" style="width:100%;margin-top:9px">再开一场</button></div>`;
+ document.getElementById('copy-settlement').onclick=()=>{const text=[g.name+' 结算清单',...ranked.map(p=>`${p.rank}. ${p.name}：${p.score}点，${p.amount>0?'+':''}${money(p.amount)}`),'转账建议：',...transfers.map(t=>`${t.from} 支付 ${money(t.amount)} 给 ${t.to}`)].join('\n');copyText(text)};
+ document.getElementById('new-game').onclick=()=>{state.activeId=null;persist();render();document.querySelector('[data-tab="current"]').click()}
+}
+function renderHistory(){const list=document.getElementById('history-list');const games=state.games.filter(g=>g.ended).sort((a,b)=>b.endedAt-a.endedAt);list.innerHTML=games.length?games.map(g=>`<div class="list-item"><div class="row"><b>${esc(g.name)}</b><span class="muted">${new Date(g.endedAt).toLocaleDateString()}</span></div><div class="muted">${g.players.length}人 · ${g.rounds.length}轮</div><button data-history="${g.id}" style="margin-top:8px">查看结算</button></div>`).join(''):'<div class="empty">还没有历史牌局</div>';list.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>{const g=state.games.find(x=>x.id===b.dataset.history);state.activeId=g.id;persist();document.querySelector('[data-tab="current"]').click();render()})}
+function renderStats(){const sums={};state.games.filter(g=>g.ended).forEach(g=>g.result.ranked.forEach(p=>{if(!sums[p.name])sums[p.name]=0;sums[p.name]+=p.amount}));const arr=Object.entries(sums).sort((a,b)=>b[1]-a[1]);document.getElementById('stats-list').innerHTML=arr.length?arr.map(([name,v])=>`<div class="list-item row"><b>${esc(name)}</b><b class="amount ${v>0?'positive':v<0?'negative':''}">${v>0?'+':''}${money(v)}</b></div>`).join(''):'<div class="empty">结束牌局后会累计显示玩家输赢</div>'}
+function copyText(t){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(t).then(()=>toast('已复制')).catch(()=>fallbackCopy(t))}else fallbackCopy(t)}
+function fallbackCopy(t){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();toast('已复制')}
+function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+document.getElementById('create-game').onclick=()=>{const name=document.getElementById('game-name').value.trim()||'扑克局';const g={id:id(),name,createdAt:Date.now(),players:[],rounds:[],ended:false};state.games.unshift(g);state.activeId=g.id;persist();render();modal('添加第一位玩家','<label>玩家昵称</label><input id="first-player" placeholder="输入昵称">','添加',m=>{const n=m.querySelector('#first-player').value.trim();if(!n){toast('请输入昵称');return false}addPlayer(n);})}
+function addPlayer(name){const g=current();if(!g||g.ended)return;if(g.players.some(p=>p.name===name)){toast('玩家昵称不能重复');return}g.players.push({id:id(),name,score:0,order:g.players.length});persist();render()}
+document.getElementById('add-player').onclick=()=>modal('添加玩家','<label>玩家昵称</label><input id="new-player" placeholder="输入昵称">','添加',m=>{const n=m.querySelector('#new-player').value.trim();if(!n){toast('请输入昵称');return false}addPlayer(n)});
+document.getElementById('rename-game').onclick=()=>{const g=current();modal('修改牌局名称',`<label>牌局名称</label><input id="rename" value="${esc(g.name)}">`,'保存',m=>{g.name=m.querySelector('#rename').value.trim()||g.name;persist();render()})}
+document.getElementById('save-round').onclick=()=>{const g=current();if(!g)return;const inputs=[...document.querySelectorAll('[data-player]')];const values=inputs.map(x=>({playerId:x.dataset.player,delta:Number(x.value||0)}));if(values.some(v=>!Number.isFinite(v.delta))){toast('点数格式不正确');return}if(editingRound){g.rounds=g.rounds.map(r=>r.id===editingRound.id?{...r,values,time:Date.now()}:r);editingRound=null}else{g.rounds.push({id:id(),values,time:Date.now()})}recalc(g);persist();render();toast('本轮已保存')};
+document.getElementById('finish-game').onclick=()=>{const g=current();if(g.players.length<4){toast('至少4位玩家才能结算');return}if(!g.rounds.length){toast('请至少记录一轮');return}if(!confirm('确认结束本场牌局并结算？结束后不能再修改。'))return;g.result=calc(g.players);g.ended=true;g.endedAt=Date.now();persist();render();toast('结算完成')};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['current','history','stats','settings'].forEach(t=>document.getElementById('view-'+t).classList.toggle('hidden',t!==b.dataset.tab));if(b.dataset.tab==='history')renderHistory();if(b.dataset.tab==='stats')renderStats()});
+document.getElementById('export-data').onclick=()=>download('扑克记分助手备份.json',JSON.stringify(state,null,2),'application/json');
+document.getElementById('export-csv').onclick=()=>{const rows=[['牌局','日期','玩家','总点数','排名','结算金额']];state.games.filter(g=>g.ended).forEach(g=>g.result.ranked.forEach(p=>rows.push([g.name,new Date(g.endedAt).toLocaleString(),p.name,p.score,p.rank,(p.amount/100).toFixed(2)])));const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');download('扑克记分历史.csv',csv,'text/csv;charset=utf-8')};
+document.getElementById('import-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.games))throw Error();if(!confirm('导入会覆盖本机现有记录，确定继续？'))return;state=data;persist();render();toast('备份恢复成功')}catch(err){toast('备份文件格式不正确')}e.target.value=''};
+document.getElementById('clear-data').onclick=()=>{if(confirm('确定清空本机所有牌局和统计吗？此操作不可撤销。')){state={games:[],activeId:null,players:[]};persist();render();toast('已清空')}};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
